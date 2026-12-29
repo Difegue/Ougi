@@ -13,7 +13,7 @@ Make sure to mention the type of your plugin in the directory, e.g `artifacts/me
 You can test your plugin by then adding your Git fork as an [additional registry](https://sugoi.gitbook.io/lanraragi/advanced-usage/plugin-registries) on your LANraragi instance.  
 Once you're done with development, just open a PR to get it reviewed/added!  
 
-If your plugin has tests, you can put the matching .t files in `tests/[plugin-name]`.  
+If your plugin has unit tests, you can put the matching .t files in `tests/[plugin-name]`.  
 For example, `tests/metadata-example-info-txt/Plugin.t`.  
 This repository only contains one set of tests per plugin, so older versions are untested by CI and only kept for reference.
 

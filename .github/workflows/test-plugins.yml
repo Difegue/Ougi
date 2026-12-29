@@ -1,0 +1,69 @@
+name: "Test plugins \U0001F9EA"
+
+# Runs the Perl test suite for any plugin touched by a PR that has a matching
+# tests/<namespace>/ directory (see README.md's contribution guide).
+# Plugins without tests are silently skipped - this workflow is a best-effort
+# safety net, not a hard requirement for contributing a plugin.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "artifacts/**"
+      - "tests/**"
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    name: Detect plugins with matching tests
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.detect.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed plugins with matching tests/ directories
+        id: detect
+        run: |
+          matrix=$(.github/scripts/detect-plugin-tests.sh "origin/${{ github.base_ref }}" "${{ github.event.pull_request.head.sha }}")
+          echo "Detected matrix: $matrix"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: "Test ${{ matrix.plugin.namespace }}"
+    needs: detect
+    if: ${{ needs.detect.outputs.matrix != '[]' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: ${{ fromJson(needs.detect.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkout LANraragi test mocks
+        uses: actions/checkout@v4
+        with:
+          repository: Difegue/LANraragi
+          ref: dev
+          path: .lanraragi
+          sparse-checkout: tests/mocks.pl
+          sparse-checkout-cone-mode: false
+
+      - name: Pull LANraragi test image
+        run: docker pull difegue/lanraragi:latest
+
+      - name: Run plugin tests in container
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/mnt/ougi:ro" \
+            -e OUGI_LRR_MOCKS=/mnt/ougi/.lanraragi/tests/mocks.pl \
+            -w /home/koyomi/lanraragi \
+            --entrypoint sh \
+            difegue/lanraragi:latest \
+            /mnt/ougi/.github/scripts/run-plugin-tests.sh \
+              "${{ matrix.plugin.pm_path }}" \
+              "${{ matrix.plugin.tests_path }}"

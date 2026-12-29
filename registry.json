@@ -1,5 +1,5 @@
 {
-   "generated_at" : "2026-12-27T23:00:04Z",
+   "generated_at" : "2026-12-29T01:13:48Z",
    "plugins" : {
       "DateAddedPlugin" : {
          "namespace" : "DateAddedPlugin",
@@ -283,6 +283,15 @@
                "published_at" : "2026-12-27T22:48:51Z",
                "sha256" : "7ae103800cbd20c280fc351d3f8de98d5bf5ec32ad4bc58abd207bd5c6288670",
                "version" : "2.0.0"
+            },
+            "2.0.1" : {
+               "artifact" : "artifacts/metadata-nhentai/2.0.1/nHentai.pm",
+               "author" : "Difegue and others",
+               "description" : "Searches nHentai for tags matching your archive. <br>Supports reading the ID from files formatted as \\\"{Id} Title\\\" and if not, tries to search for a matching gallery. <br><i class='fa fa-exclamation-circle'></i> This plugin will use the source: tag of the archive if it exists.",
+               "name" : "nHentai",
+               "published_at" : "2026-12-29T01:13:48Z",
+               "sha256" : "5852d8ae239337ba081516e98c53736bd240fe977a548574cc82afd2441e3b7a",
+               "version" : "2.0.1"
             }
          }
       },
@@ -313,6 +322,15 @@
                "published_at" : "2026-12-27T22:48:51Z",
                "sha256" : "67e3ef95d3a49797c815cd4119b121c56d670672ed8a74a1d30bdd7ad65fd9c8",
                "version" : "2.4.0"
+            },
+            "2.4.1" : {
+               "artifact" : "artifacts/metadata-chaika/2.4.1/Chaika.pm",
+               "author" : "Difegue",
+               "description" : "Searches chaika.moe for tags matching your archive. This will try to use the thumbnail first, and fallback to a default text search.",
+               "name" : "Chaika.moe",
+               "published_at" : "2026-12-29T01:13:48Z",
+               "sha256" : "efb79f7f1aa2efb165eec1361da152375b50a7a2ae262d9b2914fac874dee9ac",
+               "version" : "2.4.1"
             }
          }
       }
