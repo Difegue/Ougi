@@ -14,14 +14,18 @@ You can test your plugin by then adding your Git fork as an [additional registry
 Once you're done with development, just open a PR to get it reviewed/added!  
 
 If your plugin has tests, you can put the matching .t files in `tests/[plugin-name]`.  
-For example, `tests/metadata-example-info-txt/0.0.1/Plugin.t`.  
+For example, `tests/metadata-example-info-txt/Plugin.t`.  
+This repository only contains one set of tests per plugin, so older versions are untested by CI and only kept for reference.
+
 Any additional files (mocks, sample files, etc) should be in the same directory as the test.  
-If a matching `tests/[plugin-name]/[version]` directory exists, a CI workflow will automatically run those tests against a LANraragi Docker image on every push to your PR.  
+If a matching `tests/[plugin-name]` directory exists, a CI workflow will automatically run those tests against a LANraragi Docker image on every push to your PR.  
 
 ## Contributing an update to an existing plugin  
 
 Just make a PR directly modifying the existing plugin.  
 Make sure to bump the version, but **do not** create a new subfolder/move the plugin. This allows us to review the actual plugin diff more easily.  
+
+Update the tests if present, no PR will be approved with breaking tests.  
 
 ## What happens after a maintainer approves your PR
 
