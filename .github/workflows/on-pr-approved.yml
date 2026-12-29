@@ -1,0 +1,101 @@
+name: "Merge approved plugin PR"
+
+# When a PR is approved, squash-merge it immediately.
+# Afterwards, push a second bot commit that:
+#   - moves any in-place-edited plugin into a new versioned subfolder and
+#     restores the older version in its previous spot
+#   - regenerates registry.json.
+on:
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: approved-plugin-merge
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  BOT_NAME: Ougi-san
+  BOT_EMAIL: github-actions[bot]@users.noreply.github.com
+
+jobs:
+  merge-and-reconcile:
+    name: Merge approved PR and reconcile registry
+    if: >-
+      github.event.review.state == 'approved' &&
+      github.event.pull_request.base.ref == 'main' &&
+      contains(fromJson('["OWNER","MEMBER","COLLABORATOR"]'), github.event.review.author_association)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Squash-merge the approved PR
+        id: merge
+        run: |
+          gh pr merge "${{ github.event.pull_request.number }}" \
+            --squash \
+            --repo "${{ github.repository }}"
+          merge_sha="$(gh pr view "${{ github.event.pull_request.number }}" \
+            --repo "${{ github.repository }}" \
+            --json mergeCommit --jq '.mergeCommit.oid // empty')"
+          test -n "$merge_sha"
+          echo "merge_sha=$merge_sha" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ github.token }}
+
+      - name: Capture pre-merge ref
+        id: pre_merge
+        run: echo "sha=$(git rev-parse '${{ steps.merge.outputs.merge_sha }}^')" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch generate_registry.pl from live LRR repo
+        run: |
+          curl -fsSL \
+            "https://raw.githubusercontent.com/Difegue/LANraragi/dev/tools/generate_registry.pl" \
+            -o /tmp/generate_registry.pl
+
+      - name: Detect affected plugin
+        id: plugin
+        run: |
+          diff_output="$(git diff \
+            --name-only \
+            --diff-filter=ACM \
+            "${{ steps.pre_merge.outputs.sha }}" \
+            "${{ steps.merge.outputs.merge_sha }}" \
+            -- artifacts)"
+          mapfile -t changed_paths <<< "$diff_output"
+
+          plugin_paths=()
+          for path in "${changed_paths[@]}"; do
+            if [[ "$path" =~ ^artifacts/[^/]+/[^/]+/[^/]+\.pm$ ]]; then
+              plugin_paths+=("$path")
+            fi
+          done
+
+          if [[ "${#plugin_paths[@]}" -ne 1 ]]; then
+            echo "Expected exactly one changed plugin artifact, found ${#plugin_paths[@]}." >&2
+            exit 1
+          fi
+          echo "path=${plugin_paths[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: Move updated plugin into a new versioned subfolder and reset the previous version
+        run: perl .github/scripts/reconcile-plugin-versions.pl "${{ steps.plugin.outputs.path }}"
+
+      - name: Regenerate registry.json
+        run: perl /tmp/generate_registry.pl "$(pwd)"
+
+      - name: Commit and push registry updates
+        run: |
+          git config user.name "$BOT_NAME"
+          git config user.email "$BOT_EMAIL"
+          git add -A
+          git commit -m "Merge update to ${{ steps.plugin.outputs.path }}
+
+          Automated follow-up to #${{ github.event.pull_request.number }}."
+          git push origin main
